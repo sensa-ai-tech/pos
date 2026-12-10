@@ -8,7 +8,7 @@ import { getTenantId } from '@/lib/tenant-context';
 
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
