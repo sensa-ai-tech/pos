@@ -66,19 +66,18 @@ describe('Product Validation Attacks', () => {
   });
 
   /**
-   * VP-03 [VULN] Infinity price passes Zod validation
+   * VP-03 [GUARD] Infinity price should be rejected
    *
-   * z.number().positive() allows Infinity!
+   * Zod 3 let Infinity through z.number().positive(); Zod 4 rejects
+   * non-finite numbers in z.number() itself.
    */
-  it('[VULN] VP-03: Infinity 價格通過 Zod 驗證', () => {
+  it('[GUARD] VP-03: Infinity 價格應被拒絕', () => {
     const result = createProductSchema.safeParse({
       name: 'Infinity Product',
       price: Infinity,
     });
 
-    // VULNERABILITY: Infinity passes .positive() check!
-    // z.number().positive() → Infinity > 0 is true
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
   /**
