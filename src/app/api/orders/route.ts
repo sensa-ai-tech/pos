@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { orders, orderItems, payments, products } from '@/db/schema';
+import { orders, orderItems, payments, products, customers } from '@/db/schema';
 import { eq, and, desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getTenantId, validateTenant } from '@/lib/tenant-context';
@@ -83,6 +83,16 @@ export async function POST(request: NextRequest) {
 
     const { items, paymentMethod, customerId, notes, metadata, taxRate = DEFAULT_TAX_RATE, discount = 0, status: requestedStatus } = parsed.data;
     const orderStatus = requestedStatus ?? 'completed';
+
+    // Customer must belong to the same tenant
+    if (customerId) {
+      const customer = db.select({ id: customers.id }).from(customers)
+        .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)))
+        .get();
+      if (!customer) {
+        return NextResponse.json({ error: `Customer not found: ${customerId}` }, { status: 400 });
+      }
+    }
 
     // Batch-fetch all products in one query (eliminates N+1)
     const productIds = items.map((item) => item.productId);

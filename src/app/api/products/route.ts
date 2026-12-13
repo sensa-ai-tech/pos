@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { products } from '@/db/schema';
-import { eq, sql } from 'drizzle-orm';
+import { products, categories } from '@/db/schema';
+import { eq, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getTenantId, validateTenant } from '@/lib/tenant-context';
 
@@ -71,6 +71,17 @@ export async function POST(request: NextRequest) {
     const parsed = createProductSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten() }, { status: 400 });
+    }
+
+    // Category must belong to the same tenant
+    const { categoryId } = parsed.data;
+    if (categoryId) {
+      const category = db.select({ id: categories.id }).from(categories)
+        .where(and(eq(categories.id, categoryId), eq(categories.tenantId, tenantId)))
+        .get();
+      if (!category) {
+        return NextResponse.json({ error: `Category not found: ${categoryId}` }, { status: 400 });
+      }
     }
 
     const id = crypto.randomUUID();
